@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ujian Pemrograman dan Sistem Kendali Elektronika</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lab praktik sekolah — jelas, tegas, rapi seperti lembar kerja
+   IDEA: papan trainer mikrokontroler di meja praktik, lengkap dengan kabel jumper
+   PICTURE: rangkaian hidup — breadboard dengan LED, buzzer, seven segment di atas papan UNO
+   COLOUR+TYPE: hijau PCB dominan, kertas meja sebagai dasar, aksen tembaga; Chakra Petch + IBM Plex Sans + JetBrains Mono
+   LAYOUT: pita judul + tab; soal & editor kiri, papan & serial kanan; menumpuk di bawah 960px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ecebe3,#0e1413);--card:light-dark(#fbfaf5,#162020);--ink:light-dark(#141d1c,#e4ebe8);--mut:light-dark(#596563,#91a19d);
+--line:light-dark(#d6d2c4,#283533);--pcb:#0c5850;--pcb2:#083f39;--cu:#e0912e;--cu2:light-dark(#94550c,#f2ad55);
+--ok:light-dark(#1b7a3c,#62d18c);--bad:light-dark(#b3261e,#ff8077);--code:light-dark(#f6f4ec,#0f1817)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+.ed textarea,pre.code,code,.gut{font-variant-ligatures:none!important;font-feature-settings:"calt" 0,"liga" 0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;box-shadow:0 4px 0 var(--line);transition:transform .08s,box-shadow .08s}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+button.pri{background:linear-gradient(#137468,var(--pcb));border-color:var(--pcb);color:#fff;box-shadow:0 4px 0 var(--pcb2)}
+button.pri:active:not(:disabled){box-shadow:0 1px 0 var(--pcb2)}
+button.cu{background:linear-gradient(#f0a54a,var(--cu));border-color:var(--cu);color:#1b1206;box-shadow:0 4px 0 #8a5212}
+button.cu:active:not(:disabled){box-shadow:0 1px 0 #8a5212}
+button:disabled{opacity:.5;cursor:not-allowed}
+input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.top{background:var(--pcb);color:#eaf6f2;padding:14px max(4vw,16px) 0}
+.top .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;max-width:1400px;margin:auto}
+.top h1{font-size:clamp(22px,3vw,32px)}
+.top h1 small{display:block;font:500 14px "IBM Plex Sans";opacity:.8;margin-top:4px}
+.chip{font:600 14px "JetBrains Mono",monospace;background:var(--pcb2);padding:6px 12px;border-radius:6px;white-space:nowrap}
+.tabs{display:flex;gap:4px;max-width:1400px;margin:14px auto 0;overflow-x:auto}
+.tabs a{color:#d5ebe5;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px 10px 0 0;flex:none}
+.tabs a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1400px;margin:auto;padding:22px max(4vw,16px) 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 1px 0 #fff3 inset,0 14px 30px -20px #0006}
+.mut{color:var(--mut)}.small{font-size:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.bar .who{font-weight:600;margin-right:auto}
+.timer{font:600 18px "JetBrains Mono",monospace;padding:8px 14px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.timer.low{color:var(--bad);border-color:var(--bad)}
+.qs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.qs button{padding:0 14px;font-family:"JetBrains Mono",monospace}
+.qs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qs button.done::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cu);margin-left:7px;vertical-align:middle}
+.q h2{font-size:24px;margin-bottom:8px}
+.q p{margin:0}
+.ed{display:flex;margin-top:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--code);height:400px}
+.gut{font:14px/21px "JetBrains Mono",monospace;color:var(--mut);text-align:right;padding:12px 8px 12px 10px;user-select:none;overflow:hidden;white-space:pre;border-right:1px solid var(--line);flex:none;min-width:44px}
+.ed textarea{flex:1;border:0;resize:none;background:transparent;font:14px/21px "JetBrains Mono",monospace;padding:12px;white-space:pre;overflow:auto;tab-size:2;outline:none}
+.ed textarea[readonly]{opacity:.85}
+.tools button{padding:0 14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.board{background:radial-gradient(120% 90% at 50% 0%,#33514c 0%,#17221f 55%,#0b100f 100%);border-radius:16px;padding:8px 10px 12px;position:relative;overflow:hidden;box-shadow:0 18px 40px -18px #000a,inset 0 1px 0 #ffffff1a}
+.scene{perspective:1300px;perspective-origin:50% -10%;padding:7% 4% 9%;cursor:grab;touch-action:pan-y;user-select:none}
+.scene:active{cursor:grabbing}
+.stage{position:relative;aspect-ratio:560/392;transform-style:preserve-3d;transform:rotateX(var(--rx,42deg)) rotateZ(var(--rz,-8deg));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.stage.drag{transition:none}
+.ly{position:absolute;inset:0;width:100%;height:100%;display:block}
+.comp{transform-style:preserve-3d;pointer-events:none}
+.shd{position:absolute;inset:3% 1%;background:#000;filter:blur(22px);opacity:.7;transform:translateZ(calc(var(--u,1px)*-40))}
+.edge{position:absolute;left:1.43%;width:97.14%;top:97.96%;height:calc(var(--u,1px)*12);background:linear-gradient(#0a463f,#042723);transform-origin:top;transform:rotateX(-90deg)}
+.spill{opacity:0;transition:opacity .08s;filter:blur(6px)}.spill.on{opacity:.55}
+.box{position:absolute;transform-style:preserve-3d}
+.box .f{position:absolute;background:#161616}
+.box .top{inset:0;transform:translateZ(calc(var(--u,1px)*16));border-radius:4px;background:linear-gradient(160deg,#2a2a2a,#121212);box-shadow:inset 0 0 0 2px #000}
+.box .fr{left:0;right:0;top:100%;height:calc(var(--u,1px)*16);transform-origin:top;transform:rotateX(90deg);background:#0b0b0b}
+.box .lf{right:100%;top:0;bottom:0;width:calc(var(--u,1px)*16);transform-origin:right;transform:rotateY(90deg);background:#1f1f1f}
+.box .rt{left:100%;top:0;bottom:0;width:calc(var(--u,1px)*16);transform-origin:left;transform:rotateY(-90deg);background:#080808}
+.sg{fill:#3b1714}.sg.on{fill:#ff3d2e;filter:drop-shadow(0 0 3px #ff3d2e)}
+.bz{position:absolute;aspect-ratio:1;transform-style:preserve-3d}
+.disc{position:absolute;inset:0;border-radius:50%;background:#0d0d0d;transform:translateZ(calc(var(--u,1px)*var(--z)))}
+.disc.cap{background:radial-gradient(circle at 35% 30%,#3a3a3a,#111 60%);box-shadow:inset 0 0 0 2px #2c2c2c}
+.disc.cap i{position:absolute;inset:40%;border-radius:50%;background:#050505}
+.ring{position:absolute;inset:-12%;border-radius:50%;border:3px solid var(--cu);opacity:0}
+.bz.on .ring{animation:pulse .45s linear infinite}.bz.on .ring2{animation-delay:.22s}
+@keyframes pulse{from{opacity:.9;transform:scale(.85)}to{opacity:0;transform:scale(1.4)}}
+@media (prefers-reduced-motion:reduce){.bz.on .ring{animation:none;opacity:.8}}
+.led3{position:absolute;width:6%;aspect-ratio:26/40;transform-origin:50% 100%;transform:translate(-50%,-100%) rotateX(-90deg)}
+.led3 .dome{position:absolute;inset:0 6% 14%;border-radius:50% 50% 12% 12%/38% 38% 12% 12%;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,#000) 0%,color-mix(in srgb,var(--c) 55%,#fff8) 35%,color-mix(in srgb,var(--c) 40%,#000) 100%);opacity:.6;transition:.08s}
+.led3 .rim{position:absolute;left:0;right:0;bottom:6%;height:10%;border-radius:2px;background:color-mix(in srgb,var(--c) 60%,#000)}
+.led3.on .dome{opacity:1;background:radial-gradient(circle at 40% 30%,#fff 0 12%,var(--c) 45%);box-shadow:0 0 18px 6px var(--c),0 0 40px 12px color-mix(in srgb,var(--c) 50%,transparent)}
+.status{position:absolute;top:12px;right:14px;z-index:2;font:600 13px "JetBrains Mono",monospace;color:#cfe;background:#0009;padding:4px 10px;border-radius:20px}
+.status.run{color:#7fffb0;box-shadow:0 0 0 1px #7fffb066}
+.views{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:-4px}
+.views button{min-height:36px;padding:0 12px;font-size:14px;background:#ffffff14;border-color:#ffffff26;color:#e6f2ee;box-shadow:0 3px 0 #0007}
+.views .mut{color:#9db3ad}
+#lL{fill:#5a4a10}#lL.on{fill:#ffcc33}
+.pins{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:12px;font-size:14px}
+.pins div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.pins b{font-family:"JetBrains Mono",monospace;color:var(--cu2)}
+.ser{margin-top:12px;background:#0b1110;color:#bfe9d6;border-radius:10px;padding:10px 12px;font:13px/1.5 "JetBrains Mono",monospace;height:120px;overflow:auto;white-space:pre-wrap}
+.ser .e{color:#ff9a8f}
+.cek{list-style:none;padding:0;margin:10px 0 0;font-size:15px}
+.cek li{padding:4px 0 4px 28px;position:relative}
+.cek li::before{position:absolute;left:0;font-weight:700}
+.cek .y::before{content:"✓";color:var(--ok)}.cek .n::before{content:"✗";color:var(--bad)}
+.gate{text-align:center;padding:48px 20px}
+.gate h2{font-size:28px;margin-bottom:10px}
+.note{border-left:4px solid var(--cu);padding:10px 14px;background:var(--card);border-radius:0 8px 8px 0;font-size:15px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600}
+pre,.scroll{overflow-x:auto}
+pre.code{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;font:13px/1.5 "JetBrains Mono",monospace;max-height:320px;overflow:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-family:"JetBrains Mono",monospace}
+tr.sel td{background:color-mix(in srgb,var(--cu) 16%,transparent)}
+tbody tr{cursor:pointer}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+.stats b{display:block;font:700 28px "Chakra Petch"}
+.big{font:700 clamp(40px,6vw,64px)/1 "Chakra Petch"}
+.soalbox{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.soalbox h3{font-size:18px;display:flex;justify-content:space-between;gap:10px}
+.dlg{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:9}
+.dlg[hidden]{display:none}
+.dlg .box{background:var(--card);border-radius:14px;padding:24px;max-width:440px;width:100%}
+.dlg h3{font-size:22px;margin-bottom:8px}
+.act{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.hide{display:none!important}
+@media(max-width:960px){.work,.grid2{grid-template-columns:minmax(0,1fr)}.right{order:-1}.ed{height:320px}}
+@media(max-width:600px){table{font-size:13px}.top h1 small{display:none}}
+</style>
+<script type="text/plain" id="wk">
+let __t=0,__fast=false,__lim=0,__n=0,__t0=0;
+const HIGH=1,LOW=0,OUTPUT=1,INPUT=0,INPUT_PULLUP=2,LED_BUILTIN=13,A0=14,A1=15,A2=16,A3=17,A4=18,A5=19;
+const __p=new Array(20).fill(0);
+const __now=()=>__fast?__t:(performance.now()-__t0);
+const __e=m=>{m.t=__now();postMessage(m)};
+function pinMode(p,m){__e({k:'mode',p:+p,m:+m})}
+function digitalWrite(p,v){p=+p;v=v?1:0;if(__p[p]!==v){__p[p]=v;__e({k:'pin',p,v})}}
+function analogWrite(p,v){digitalWrite(p,v>0)}
+function digitalRead(p){return __p[+p]}
+function analogRead(p){return 0}
+function tone(p,f,d){__e({k:'tone',p:+p,f:+f||440,d:+d||0})}
+function noTone(p){__e({k:'notone',p:+p})}
+function millis(){return Math.floor(__now())}
+function micros(){return Math.floor(__now()*1000)}
+async function __tick(ms){if(__fast){__t+=ms;if(__t>__lim)throw '__END';}else await new Promise(r=>setTimeout(r,ms));}
+async function delay(ms){await __tick(Math.max(0,+ms||0))}
+async function delayMicroseconds(us){await __tick(Math.max(0,+us||0)/1000)}
+function random(a,b){if(b===undefined){b=a;a=0}return Math.floor(a+Math.random()*(b-a))}
+function map(x,a,b,c,d){return Math.trunc((x-a)*(d-c)/(b-a)+c)}
+function constrain(x,a,b){return Math.min(Math.max(x,a),b)}
+function abs(x){return Math.abs(x)}function min(a,b){return Math.min(a,b)}function max(a,b){return Math.max(a,b)}
+function bitRead(x,n){return (x>>n)&1}
+function __arr(...d){const m=i=>i>=d.length-1?new Array(+d[i]||0).fill(0):Array.from({length:+d[i]||0},()=>m(i+1));return m(0)}
+const Serial={begin(){},print(x){__e({k:'ser',s:String(x)})},println(x){__e({k:'ser',s:(x===undefined?'':String(x))+'\n'})},write(x){this.print(x)},available(){return 0},read(){return -1}};
+self.onmessage=async e=>{__fast=e.data.fast;__lim=e.data.lim;__t0=performance.now();
+ try{const u=__user();if(u.setup)await u.setup();
+  if(u.loop){for(let i=0;;i++){await u.loop();if(__fast){__t+=0.05;if(__t>__lim||i>400000)break;}else await new Promise(r=>setTimeout(r,1));}}
+ }catch(x){if(x!=='__END')postMessage({k:'err',s:String(x&&x.message||x)})}
+ postMessage({k:'done',t:__now()})};
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <h1>Ujian Pemrograman dan Sistem Kendali Elektronika<small>Teknik Elektronika Industri · Simulator Arduino: LED, buzzer &amp; seven segment</small></h1>
+    <span class="chip" id="mode">Menghubungkan…</span>
+  </div>
+  <nav class="tabs">
+    <a href="#siswa" data-v="siswa">Data Siswa</a>
+    <a href="#ujian" data-v="ujian">Ujian</a>
+    <a href="#guru" data-v="guru">Guru</a>
+  </nav>
+</header>
+
+<main>
+<!-- SISWA -->
+<section id="v-siswa" class="grid2">
+  <div class="card" id="formCard">
+    <h2 style="font-size:28px">Isi data siswa</h2>
+    <p class="mut">Lengkapi data diri sebelum ujian dimulai. Waktu ujian <b id="durTxt">90</b> menit, dihitung sejak tombol Mulai ditekan.</p>
+    <form id="fSiswa" novalidate>
+      <label for="iNama">Nama lengkap</label><input id="iNama" autocomplete="name" required>
+      <label for="iNis">Nomor ujian</label><input id="iNis" placeholder="contoh: 24-0112" required>
+      <label for="iKelas">Kelas</label><input id="iKelas" placeholder="contoh: XI TKJ 2" required>
+      <p id="warnDb" class="note hide" style="margin-top:14px">Aplikasi belum tersambung ke server penyimpanan, jadi jawaban hanya tersimpan di perangkat ini. Beri tahu guru sebelum mulai.</p>
+      <p id="fErr" class="small" style="color:var(--bad);min-height:1.5em;margin:10px 0 0"></p>
+      <button class="pri" type="submit" style="width:100%;margin-top:6px">Mulai ujian</button>
+    </form>
+  </div>
+  <div class="card hide" id="nowCard">
+    <p class="mut small" style="margin:0">Peserta saat ini</p>
+    <h2 style="font-size:32px;margin:6px 0" id="nowNama"></h2>
+    <p id="nowInfo" class="mut" style="margin:0"></p>
+    <p id="nowStat" class="note" style="margin-top:16px"></p>
+    <div class="act" style="justify-content:flex-start">
+      <button class="pri" id="bLanjut">Lanjut ke ujian</button>
+      <button id="bKirimUlang" class="hide">Kirim ulang ke guru</button>
+      <button id="bGanti">Siswa berikutnya</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:22px;margin-bottom:10px">Petunjuk ujian</h2>
+    <ol style="padding-left:20px;margin:0">
+      <li>Ada 5 soal: LED, buzzer dan seven segment.</li>
+      <li>Tulis kode di editor, tekan <b>Jalankan</b> untuk melihat rangkaian bekerja.</li>
+      <li>Kode tersimpan otomatis di perangkat ini setiap kamu mengetik.</li>
+      <li>Setelah selesai, tekan <b>Kumpulkan</b>. Jawaban dinilai otomatis dan dikirim ke guru.</li>
+      <li>Jika waktu habis, jawaban terkumpul otomatis.</li>
+    </ol>
+    <h3 style="font-size:18px;margin:18px 0 6px">Sambungan pin di papan</h3>
+    <div class="pins" id="pinList"></div>
+  </div>
+</section>
+
+<!-- UJIAN -->
+<section id="v-ujian" class="hide">
+  <div id="noStudent" class="card gate hide">
+    <h2>Isi data siswa dulu</h2>
+    <p class="mut">Ujian dimulai setelah nama, nomor ujian dan kelas diisi.</p>
+    <button class="pri" onclick="location.hash='siswa'">Ke menu Data Siswa</button>
+  </div>
+  <div id="exam">
+    <div class="bar">
+      <span class="who" id="who"></span>
+      <span class="timer" id="timer">90:00</span>
+            <button class="hide" id="bBackGuru">Kembali ke menu Guru</button>
+    </div>
+    <div class="work">
+      <div class="left">
+        <div class="qs" id="qs"></div>
+        <article class="card q">
+          <h2 id="qT"></h2>
+          <p id="qD"></p>
+          <ul class="cek hide" id="qCek"></ul>
+          <div class="ed"><div class="gut" id="gut">1</div><textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor kode"></textarea></div>
+          <div class="tools">
+            <button class="pri" id="bRun">▶ Jalankan</button>
+            <button class="cu" id="bKumpul">Kumpulkan jawaban</button>
+            <button id="bReset">Kode awal</button>
+            <button id="bMute" aria-pressed="false">Suara: hidup</button>
+          </div>
+          <details><summary>Fungsi yang bisa dipakai</summary>
+            <p class="small mut"><code>pinMode(pin, OUTPUT)</code>, <code>digitalWrite(pin, HIGH/LOW)</code>, <code>delay(ms)</code>, <code>tone(pin, frekuensi[, durasi])</code>, <code>noTone(pin)</code>, <code>millis()</code>, <code>Serial.begin()</code>, <code>Serial.println()</code>, variabel <code>int/byte/bool</code>, array (juga 2 dimensi), <code>for</code>, <code>while</code>, <code>if</code>, fungsi buatan sendiri, <code>#define</code>.</p>
+          </details>
+        </article>
+      </div>
+      <div class="right">
+        <div class="board"><span class="status" id="stat">BERHENTI</span><div id="svgHost"></div></div>
+        <div class="ser" id="ser" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GURU -->
+<section id="v-guru" class="hide">
+  <div id="lock" class="card gate" style="max-width:440px;margin:auto">
+    <h2>Menu Guru</h2>
+    <p class="mut">Masukkan PIN guru untuk melihat hasil ujian.</p>
+    <form id="fPin"><input id="iPin" type="password" inputmode="numeric" aria-label="PIN guru" placeholder="PIN"><p id="pinErr" class="small" style="color:var(--bad);min-height:1.5em"></p><button class="pri" style="width:100%">Buka</button></form>
+    <p class="small mut">PIN awal: <b>guru123</b> — ganti setelah masuk.</p>
+  </div>
+  <div id="dash" class="hide">
+    <div class="bar"><h2 style="font-size:28px;margin-right:auto">Hasil pekerjaan siswa</h2>
+      <input id="cari" placeholder="Cari nama / kelas / no. ujian" style="max-width:240px" aria-label="Cari">
+      <button id="bMuat">Muat ulang</button><button id="bCsv">Salin CSV</button><button id="bPinGanti">Ganti PIN</button><button id="bKunci">Kunci</button></div>
+    <p id="gNote" class="note hide"></p>
+    <div class="stats" id="stats"></div>
+    <div class="card scroll" style="padding:6px 12px"><table id="tbl"></table></div>
+    <div class="card hide" id="detail" style="margin-top:20px"></div>
+  </div>
+</section>
+</main>
+
+<div class="dlg" id="dlg" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <h3 id="dT"></h3><p id="dP" class="mut" style="margin:0"></p>
+  <input id="dI" class="hide" style="margin-top:12px">
+  <div class="act"><button id="dNo">Batal</button><button class="pri" id="dOk">OK</button></div>
+</div></div>
+
+<script>
+{
+/* =====================================================================
+   PENGATURAN: tempel URL Web App Google Apps Script (berakhiran /exec)
+   di antara tanda kutip. Kosongkan untuk mode lokal (tanpa server).
+   ===================================================================== */
+const API_URL='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const DURASI=90;
+const tpl=(n,j,pins)=>`// Soal ${n} — ${j}\n// ${pins}\n\nvoid setup() {\n  \n}\n\nvoid loop() {\n  \n}\n`;
+const SOAL=[
+ {id:'s1',j:'LED berkedip',lim:6000,d:'Nyalakan LED merah (pin 2) selama 1 detik, lalu padamkan 1 detik. Ulangi terus-menerus.',a:tpl(1,'LED berkedip','LED merah = pin 2')},
+ {id:'s2',j:'Lampu lalu lintas',lim:16000,d:'Pakai LED merah (pin 2), kuning (pin 3) dan hijau (pin 4). Urutan: merah 3 detik → kuning 1 detik → hijau 3 detik, berulang. Hanya satu lampu menyala pada satu waktu.',a:tpl(2,'Lampu lalu lintas','Merah = 2, Kuning = 3, Hijau = 4')},
+ {id:'s3',j:'LED berjalan',lim:5000,d:'Nyalakan LED pin 2, 3, 4, 5 satu per satu secara bergantian, masing-masing 300 ms, dari pin 2 ke pin 5, lalu ulangi.',a:tpl(3,'LED berjalan','Merah = 2, Kuning = 3, Hijau = 4, Biru = 5')},
+ {id:'s4',j:'Buzzer tiga kali',lim:6000,d:'Bunyikan buzzer (pin 6) tepat 3 kali: bunyi 200 ms, diam 200 ms. Setelah itu buzzer diam selamanya. Boleh pakai digitalWrite atau tone().',a:tpl(4,'Buzzer tiga kali','Buzzer = pin 6')},
+ {id:'s7',j:'Hitung mundur 3-2-1',lim:8000,d:'Tampilkan hitung mundur 3, 2, 1 pada seven segment, tiap angka 1 detik. Setelah angka 1 selesai, nyalakan LED merah (pin 2) dan bunyikan buzzer (pin 6) selama 1 detik.',a:tpl(5,'Hitung mundur 3-2-1','a..g = pin 7..13, LED merah = 2, Buzzer = 6')}
+];
+const PINS=[['D2','LED merah'],['D3','LED kuning'],['D4','LED hijau'],['D5','LED biru'],['D6','Buzzer'],['D7–D13','Segmen a–g'],['GND','Katoda bersama']];
+$('#pinList').innerHTML=PINS.map(([p,n])=>`<div><b>${p}</b> ${n}</div>`).join('');
+$('#durTxt').textContent=DURASI;
+
+/* ---------- transpiler Arduino C -> JS ---------- */
+const TY='(?:(?:const|static|volatile|unsigned|signed)\\s+)*(?:int|byte|long|short|float|double|bool|boolean|char|word|String|size_t|u?int(?:8|16|32)_t)(?:\\s+(?:int|long))?';
+const params=p=>p.split(',').map(x=>x.replace(/\[[^\]]*\]/g,'').trim().split(/[\s&*]+/).pop()).filter(x=>x&&x!=='void').join(',');
+function transpile(src){
+  let s=src.replace(/\r/g,'').replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' ')).replace(/\/\/[^\n]*/g,'');
+  s=s.replace(/^[ \t]*#include[^\n]*/gm,'').replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+([^\n]+)/gm,'const $1 = $2;');
+  s=s.replace(/\bB([01]{1,8})\b/g,'0b$1');
+  s=s.replace(new RegExp('\\b(?:'+TY+'|void)\\s+\\w+\\s*\\([^)]*\\)\\s*;','g'),'');
+  s=s.replace(new RegExp('\\(\\s*'+TY+'\\s*\\)','g'),'');
+  const names=[...s.matchAll(new RegExp('\\b(?:'+TY+'|void)\\s+(\\w+)\\s*\\([^)]*\\)\\s*\\{','g'))].map(m=>m[1]);
+  for(const n of new Set([...names,'delay','delayMicroseconds'])) s=s.replace(new RegExp('(^|[^\\w.])'+n+'\\s*\\(','gm'),'$1await '+n+'(');
+  s=s.replace(new RegExp('\\b(?:'+TY+'|void)\\s+await\\s+(\\w+)\\s*\\(([^)]*)\\)\\s*\\{','g'),(m,n,p)=>'async function '+n+'('+params(p)+'){');
+  s=s.replace(new RegExp('\\b'+TY+'\\s+(\\w+)\\s*((?:\\[[^\\]]*\\]\\s*)+)(=?)','g'),(m,n,d,eq)=>eq?'let '+n+' = \u0001':'let '+n+' = __arr('+[...d.matchAll(/\[([^\]]*)\]/g)].map(x=>x[1]||0).join(',')+')');
+  let i;
+  while((i=s.indexOf('\u0001'))>=0){
+    let j=i+1;while(/\s/.test(s[j]||''))j++;
+    if(s[j]==='{'){let dep=0,k=j;for(;k<s.length;k++){if(s[k]==='{')dep++;else if(s[k]==='}'){dep--;if(!dep)break}}
+      s=s.slice(0,i)+s.slice(i+1,j)+s.slice(j,k+1).replace(/\{/g,'[').replace(/\}/g,']')+s.slice(k+1);}
+    else s=s.slice(0,i)+s.slice(i+1);
+  }
+  s=s.replace(new RegExp('\\b'+TY+'\\s+(?=[A-Za-z_]\\w*\\s*[=;,)])','g'),'let ');
+  return s;
+}
+function exec(code,fast,lim,onEv){
+  let w=null,dog=0,res,ended=false,err=null;const tr=[];
+  const done=new Promise(r=>res=r);
+  const fin=t=>{if(ended)return;ended=true;clearTimeout(dog);if(w)w.terminate();res({tr,end:fast?lim:t,err})};
+  let js;
+  try{js=transpile(code);new Function(js)}catch(e){err='Kesalahan penulisan kode: '+e.message;fin(0);return{stop(){},done}}
+  const src=$('#wk').textContent+'\nfunction __user(){\n'+js+'\nreturn {setup:typeof setup==="function"?setup:null,loop:typeof loop==="function"?loop:null}}\n';
+  try{w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})))}catch(e){err='Simulator tidak bisa berjalan di peramban ini.';fin(0);return{stop(){},done}}
+  w.onmessage=e=>{const m=e.data;if(m.k==='done')return fin(m.t);if(m.k==='err'){err='Error saat berjalan: '+m.s;return}
+    if(fast){if(tr.length<30000)tr.push(m)}if(onEv)onEv(m)};
+  w.onerror=e=>{e.preventDefault();err='Error: '+e.message;fin(0)};
+  if(fast)dog=setTimeout(()=>{err=err||'Program macet (perulangan tanpa henti tanpa delay?)';fin(lim)},5000);
+  w.postMessage({fast,lim});
+  return{stop:()=>fin(0),done};
+}
+
+/* ---------- penilaian otomatis ---------- */
+const SEG=[7,8,9,10,11,12,13];
+const DIG={'1111110':0,'0110000':1,'1101101':2,'1111001':3,'0110011':4,'1011011':5,'1011111':6,'0011111':6,'1110000':7,'1110010':7,'1111111':8,'1111011':9,'1110011':9};
+const digit=S=>{const k=SEG.map(i=>S.p[i]).join('');return k in DIG?DIG[k]:(k==='0000000'?'':'?')};
+const buz=S=>!!(S.p[6]||S.tn[6]);
+function tl(tr,end,f){
+  const p=new Array(20).fill(0),tn={},S={p,tn},ev=[];
+  for(const e of tr){ev.push(e);if(e.k==='tone'&&e.d>0)ev.push({k:'toff',p:e.p,t:e.t+e.d,g:e})}
+  ev.sort((a,b)=>a.t-b.t);
+  const out=[];let s=0,cur=f(S);
+  const put=t=>{t=Math.min(t,end);if(t>s){const L=out[out.length-1];if(L&&L.v===cur)L.d+=t-s;else out.push({v:cur,s,d:t-s});s=t}};
+  for(const e of ev){if(e.t>end)break;put(e.t);
+    if(e.k==='pin')p[e.p]=e.v;else if(e.k==='tone')tn[e.p]=e;else if(e.k==='notone')tn[e.p]=null;else if(e.k==='toff'&&tn[e.p]===e.g)tn[e.p]=null;
+    cur=f(S)}
+  put(end);return clean(out);
+}
+function clean(a){const o=[];for(const x of a){if(x.d<25&&o.length){o[o.length-1].d+=x.d;continue}const L=o[o.length-1];if(L&&L.v===x.v)L.d+=x.d;else o.push({...x})}return o}
+const near=(a,b)=>Math.abs(a-b)<=Math.max(60,b*.1);
+const modes=tr=>new Set(tr.filter(e=>e.k==='mode'&&e.m===1).map(e=>e.p));
+const CEK={
+ s1(tr,end){const m=modes(tr),a=tl(tr,end,S=>S.p[2]),inn=a.slice(1,-1);
+  return[['pinMode(2, OUTPUT) dipasang',m.has(2),20],['LED merah (pin 2) menyala',a.some(x=>x.v===1),30],['Berkedip teratur: 1 detik nyala, 1 detik padam',inn.length>=3&&inn.every(x=>near(x.d,1000)),50]]},
+ s2(tr,end){const m=modes(tr),a=tl(tr,end,S=>['M','K','H'].filter((c,i)=>S.p[2+i]).join('')),lamp=(c,ms)=>a.some(x=>x.v===c&&near(x.d,ms)),seq=a.filter(x=>x.v).map(x=>x.v).join(',');
+  return[['pinMode pin 2, 3, 4 sebagai OUTPUT',[2,3,4].every(p=>m.has(p)),20],['Merah menyala sendiri ±3 detik',lamp('M',3000),20],['Kuning menyala sendiri ±1 detik',lamp('K',1000),20],['Hijau menyala sendiri ±3 detik',lamp('H',3000),20],['Urutan merah → kuning → hijau berulang',/M,K,H,M/.test(seq),20]]},
+ s3(tr,end){const m=modes(tr),a=tl(tr,end,S=>[2,3,4,5].filter(i=>S.p[i]).join('')),on=a.filter(x=>x.v),seq=on.map(x=>x.v).join('|');
+  return[['pinMode pin 2–5 sebagai OUTPUT',[2,3,4,5].every(p=>m.has(p)),15],['Keempat LED pernah menyala',['2','3','4','5'].every(p=>on.some(x=>x.v.split('').includes(p))),20],['Hanya satu LED menyala pada satu waktu',on.length>0&&on.every(x=>x.v.length===1),20],['Urutan pin 2 → 3 → 4 → 5',seq.includes('2|3|4|5'),25],['Tiap LED menyala ±300 ms',on.length>=4&&on.slice(0,-1).every(x=>near(x.d,300)),20]]},
+ s4(tr,end){const a=tl(tr,end,buz),on=a.filter(x=>x.v),i0=a.findIndex(x=>x.v),i1=a.length-1-[...a].reverse().findIndex(x=>x.v),gap=i0<0?[]:a.slice(i0,i1+1).filter(x=>!x.v);
+  return[['Buzzer berbunyi',on.length>0,20],['Berbunyi tepat 3 kali lalu diam',on.length===3&&!a[a.length-1].v,30],['Lama tiap bunyi ±200 ms',on.length>0&&on.every(x=>near(x.d,200)),25],['Jeda antar bunyi ±200 ms',gap.length>=1&&gap.every(x=>near(x.d,200)),25]]},
+ s5(tr,end){const m=modes(tr),a=tl(tr,end,digit),L=a[a.length-1];
+  return[['pinMode pin 7–13 sebagai OUTPUT',SEG.every(p=>m.has(p)),20],['Angka 5 tampil di seven segment',!!L&&L.v===5,50],['Tampilan tetap (tidak berkedip)',!!L&&L.v===5&&a.filter(x=>x.s+x.d>300).every(x=>x.v===5||x.s<300),30]]},
+ s7(tr,end){const a=tl(tr,end,digit),seq=a.filter(x=>typeof x.v==='number').map(x=>x.v).join('|');
+  let t1=null;for(let k=2;k<a.length;k++)if(a[k].v===1&&a[k-1].v===2&&a[k-2].v===3){t1=a[k].s;var s3=a[k-2],s2=a[k-1],s1=a[k];break}
+  const r=tl(tr,end,S=>S.p[2]),b=tl(tr,end,buz),after=x=>t1!==null&&x.v&&x.s>=t1+500;
+  return[['Hitung mundur 3 → 2 → 1 berurutan',t1!==null,35],['Tiap angka tampil ±1 detik',t1!==null&&near(s3.d,1000)&&near(s2.d,1000)&&s1.d>=900,20],['LED merah menyala setelah angka 1',r.some(x=>after(x)&&x.d>=200),20],['Buzzer berbunyi ±1 detik setelah angka 1',b.some(x=>after(x)&&near(x.d,1000)),25]]},
+ s6(tr,end){const a=tl(tr,end,digit),seq=a.filter(x=>typeof x.v==='number').map(x=>x.v).join('|'),
+  r=tl(tr,end,S=>digit(S)===0&&S.p[2]?1:0),b=tl(tr,end,S=>digit(S)===0&&buz(S)?1:0),mid=a.filter(x=>typeof x.v==='number'&&x.v>0&&x.s>0);
+  return[['Hitung mundur 9 sampai 0 berurutan',seq.includes('9|8|7|6|5|4|3|2|1|0'),35],['Tiap angka tampil ±1 detik',mid.length>=8&&mid.every(x=>near(x.d,1000)||x.s+x.d>=end),20],['LED merah menyala saat angka 0',r.some(x=>x.v&&x.d>=200),20],['Buzzer berbunyi ±1 detik saat angka 0',b.some(x=>x.v&&near(x.d,1000)),25]]}
+};
+async function nilai(q,kode){
+  const r=await exec(kode,true,q.lim).done;let cek=[];
+  try{cek=CEK[q.id](r.tr,r.end)}catch{}
+  if(r.err)cek.unshift([r.err,false,0]);
+  return{kode,skor:cek.reduce((s,c)=>s+(c[1]?c[2]:0),0),cek};
+}
+
+/* ---------- papan 3D ---------- */
+const X=p=>500-26*p;
+const LEDS=[[2,'Merah','#ff4136',478],[3,'Kuning','#ffd21f',424],[4,'Hijau','#2ecc40',370],[5,'Biru','#2f8cff',316]];
+const WC=['#e74c3c','#f39c12','#f1c40f','#2ecc71','#3498db','#9b59b6','#ecf0f1'];
+const pc=(v,t)=>(v/t*100).toFixed(3)+'%';
+function baseSVG(){
+  let s=`<svg class="ly" viewBox="0 0 560 392" aria-hidden="true"><defs>
+  <pattern id="hl" width="13" height="13" patternUnits="userSpaceOnUse"><rect x="5" y="5" width="3" height="3" rx=".6" fill="#c3bea9"/></pattern>
+  <radialGradient id="sp"><stop offset="0" stop-opacity=".9" stop-color="#fff"/><stop offset="1" stop-opacity="0" stop-color="#fff"/></radialGradient>
+  <linearGradient id="pcbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#127065"/><stop offset="1" stop-color="#0a4b44"/></linearGradient>
+  <linearGradient id="bbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf9f1"/><stop offset="1" stop-color="#e6e1d0"/></linearGradient></defs>
+  <rect x="8" y="8" width="544" height="214" rx="10" fill="url(#bbg)"/><rect x="8" y="8" width="544" height="214" rx="10" fill="url(#hl)"/>
+  <rect x="20" y="202" width="520" height="2" fill="#3b6fd8"/><text x="530" y="216" font-size="10" fill="#3b6fd8" text-anchor="end" font-family="JetBrains Mono">GND</text>
+  <rect x="8" y="238" width="544" height="146" rx="12" fill="url(#pcbg)"/>
+  <rect x="0" y="262" width="58" height="44" rx="3" fill="#b8bec2"/><rect x="0" y="324" width="46" height="42" rx="3" fill="#1c1c1c"/>
+  <rect x="148" y="244" width="364" height="18" rx="2" fill="#111"/>`;
+  for(let p=0;p<14;p++)s+=`<rect x="${X(p)-4}" y="249" width="8" height="8" fill="#d9a441"/><text x="${X(p)}" y="276" font-size="10" text-anchor="middle" fill="#e8f5f1" font-family="JetBrains Mono">${p}</text>`;
+  s+=`<text x="330" y="292" font-size="10" text-anchor="middle" fill="#bfe0d8" font-family="JetBrains Mono" letter-spacing="1">DIGITAL</text>
+  <rect x="300" y="312" width="190" height="40" rx="3" fill="#161616"/><text x="395" y="337" font-size="12" text-anchor="middle" fill="#9aa" font-family="JetBrains Mono">ATMEGA328P</text>
+  <circle cx="100" cy="300" r="4" fill="#4cff7a"/><text x="110" y="304" font-size="9" fill="#bfe0d8" font-family="JetBrains Mono">ON</text>
+  <rect id="lL" x="140" y="296" width="9" height="7" rx="1"/><text x="154" y="304" font-size="9" fill="#bfe0d8" font-family="JetBrains Mono">L</text>
+  <text x="80" y="368" font-size="15" fill="#e8f5f1" font-family="Chakra Petch" font-weight="700" opacity=".9">UNO · SIMULATOR</text>`;
+  SEG.forEach((p,i)=>{const px=52+i*16;s+=`<path d="M${X(p)} 252 C ${X(p)} 226, ${px} 226, ${px} 196" stroke="${WC[i]}" stroke-width="3" fill="none" stroke-linecap="round"/><text x="${px}" y="212" font-size="9" text-anchor="middle" fill="#46514f" font-family="JetBrains Mono">${'abcdefg'[i]}</text>`});
+  s+=`<path d="M${X(6)} 252 C ${X(6)} 222, 245 222, 245 150" stroke="#e67e22" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  LEDS.forEach(([p,n,c,cx],i)=>{s+=`<circle class="spill" id="spill${p}" cx="${cx}" cy="140" r="40" fill="${c}"/>
+  <path d="M${X(p)} 252 C ${X(p)} 226, ${cx+5} 226, ${cx+5} 142" stroke="${['#c0392b','#d4ac0d','#1e8449','#2471a3'][i]}" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse cx="${cx}" cy="140" rx="15" ry="6" fill="#0003"/>
+  <text x="${cx}" y="178" font-size="12" text-anchor="middle" fill="#46514f" font-family="JetBrains Mono" font-weight="600">D${p}</text>
+  <text x="${cx}" y="192" font-size="10" text-anchor="middle" fill="#7a8381">${n}</text>`});
+  s+=`<text x="235" y="178" font-size="12" text-anchor="middle" fill="#46514f" font-family="JetBrains Mono" font-weight="600">D6 · Buzzer</text>
+  <text x="100" y="24" font-size="12" text-anchor="middle" fill="#46514f" font-family="JetBrains Mono" font-weight="600">D7–D13 · a–g</text></svg>`;
+  return s;
+}
+function compHTML(){
+  const sg={a:[74,50,52,10],b:[128,60,10,50],c:[128,118,10,50],d:[74,166,52,10],e:[62,118,10,50],f:[62,60,10,50],g:[74,108,52,10]};
+  let seg=`<svg viewBox="40 34 120 152" class="ly">`;for(const k in sg){const[x,y,w,h]=sg[k];seg+=`<rect class="sg" id="sg${k}" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>`}
+  seg+=`<circle cx="148" cy="172" r="4" class="sg"/></svg>`;
+  let h=`<div class="box" style="left:${pc(40,560)};top:${pc(34,392)};width:${pc(120,560)};height:${pc(152,392)};--h:16"><div class="f top">${seg}</div><div class="f fr"></div><div class="f lf"></div><div class="f rt"></div></div>`;
+  h+=`<div class="bz" id="buz" style="left:${pc(201,560)};top:${pc(84,392)};width:${pc(68,560)}">`;
+  for(let i=0;i<7;i++)h+=`<div class="disc" style="--z:${i*2}"></div>`;
+  h+=`<div class="disc cap" style="--z:14"><i></i><b class="ring"></b><b class="ring ring2"></b></div></div>`;
+  LEDS.forEach(([p,,c,cx])=>{h+=`<div class="led3" id="led${p}" style="left:${pc(cx,560)};top:${pc(140,392)};--c:${c}"><span class="dome"></span><span class="rim"></span></div>`});
+  return h;
+}
+$('#svgHost').innerHTML=`<div class="scene" id="scene"><div class="stage" id="stage"><div class="shd"></div><div class="edge"></div>${baseSVG()}<div class="ly comp">${compHTML()}</div></div></div>
+<div class="views"><button data-a="42,-8">Sudut 3D</button><button data-a="58,0">Depan</button><button data-a="14,0">Tampak atas</button><span class="mut small">Geser papan untuk memutar</span></div>`;
+{
+  const st=$('#stage'),sc=$('#scene');let A=LS.get('ua.sudut',[42,-8]);
+  const set=(a,anim)=>{A=[Math.max(10,Math.min(68,a[0])),Math.max(-45,Math.min(45,a[1]))];st.classList.toggle('drag',!anim);st.style.setProperty('--rx',A[0]+'deg');st.style.setProperty('--rz',A[1]+'deg')};
+  set(A,true);
+  new ResizeObserver(()=>st.style.setProperty('--u',st.clientWidth/560+'px')).observe(st);
+  let d=null;
+  sc.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,a:[...A],id:e.pointerId,mv:false}});
+  sc.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(!d.mv&&Math.hypot(dx,dy)>6){d.mv=true;try{sc.setPointerCapture(e.pointerId)}catch{}}
+    if(d.mv)set([d.a[0]-(e.pointerType==='touch'?0:dy*.3),d.a[1]+dx*.3])});
+  const up=()=>{if(d&&d.mv)LS.set('ua.sudut',A);d=null};
+  sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
+  document.querySelector('.views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.a.split(',').map(Number),true);LS.set('ua.sudut',A)});
+}
+
+/* ---------- hardware live ---------- */
+const hw={p:new Array(20).fill(0),tone:null};let ac=null,osc=null,gn=null,muted=false;
+function initAudio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch{}}
+function sound(on,f){if(!ac||muted)on=false;try{if(on){if(!osc){osc=ac.createOscillator();gn=ac.createGain();gn.gain.value=.035;osc.type='square';osc.connect(gn).connect(ac.destination);osc.start()}osc.frequency.setValueAtTime(f,ac.currentTime)}else if(osc){osc.stop();osc.disconnect();osc=null}}catch{}}
+function paint(){
+  for(const[p]of LEDS){document.getElementById('led'+p).classList.toggle('on',!!hw.p[p]);document.getElementById('spill'+p).classList.toggle('on',!!hw.p[p])}
+  'abcdefg'.split('').forEach((c,i)=>document.getElementById('sg'+c).classList.toggle('on',!!hw.p[7+i]));
+  const b=!!hw.p[6]||!!hw.tone;$('#buz').classList.toggle('on',b);$('#lL').classList.toggle('on',!!hw.p[13]);
+  sound(b,hw.tone?hw.tone.f:2000);
+}
+function resetHw(){hw.p.fill(0);hw.tone=null;paint()}
+const ser=$('#ser');
+function serOut(t,err){if(ser.textContent.length>6000)ser.textContent=ser.textContent.slice(-3000);const sp=document.createElement('span');if(err)sp.className='e';sp.textContent=t;ser.appendChild(sp);ser.scrollTop=ser.scrollHeight}
+function onLive(m){
+  if(m.k==='pin'){hw.p[m.p]=m.v;paint()}
+  else if(m.k==='tone'&&m.p===6){const t={f:m.f};hw.tone=t;paint();if(m.d)setTimeout(()=>{if(hw.tone===t){hw.tone=null;paint()}},m.d)}
+  else if(m.k==='notone'&&m.p===6){hw.tone=null;paint()}
+  else if(m.k==='ser')serOut(m.s);
+}
+let live=null;
+function setRun(on){$('#bRun').textContent=on?'■ Hentikan':'▶ Jalankan';$('#stat').textContent=on?'BERJALAN':'BERHENTI';$('#stat').classList.toggle('run',on)}
+function stopRun(){if(live){const h=live;live=null;h.stop()}setRun(false);resetHw()}
+function startRun(){
+  initAudio();stopRun();ser.textContent='';serOut('> Program dijalankan\n');
+  const h=exec(ed.value,false,0,onLive);live=h;setRun(true);
+  h.done.then(r=>{if(live!==h)return;live=null;setRun(false);if(r.err)serOut(r.err+'\n',true);else serOut('> Program selesai\n')});
+}
+
+/* ---------- state ---------- */
+let S=LS.get('ua.siswa',null),draft=S?LS.get('ua.draft.'+S.sid,{}):{},cur=0,rev=null,busy=false,db=API_URL?{}:null;
+const ed=$('#ed'),gut=$('#gut');
+const codeOf=q=>rev?(rev.soal?.[q.id]?.kode??''):(draft[q.id]??q.a);
+function lines(){const n=ed.value.split('\n').length;let t='';for(let i=1;i<=n;i++)t+=i+'\n';gut.textContent=t;gut.scrollTop=ed.scrollTop}
+ed.addEventListener('scroll',()=>gut.scrollTop=ed.scrollTop);
+let saveT=0;
+ed.addEventListener('input',()=>{lines();if(rev||!S||S.status==='selesai')return;draft[SOAL[cur].id]=ed.value;clearTimeout(saveT);saveT=setTimeout(()=>{LS.set('ua.draft.'+S.sid,draft);renderQs()},400)});
+ed.addEventListener('keydown',e=>{if(e.key==='Tab'&&!ed.readOnly){e.preventDefault();const a=ed.selectionStart;ed.setRangeText('  ',a,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}});
+function renderQs(){
+  $('#qs').innerHTML=SOAL.map((q,i)=>{const sk=rev?rev.soal?.[q.id]?.skor:null;const dn=!rev&&draft[q.id]!=null&&draft[q.id].trim()!==q.a.trim();
+    return`<button class="${i===cur?'on':''} ${dn?'done':''}" data-i="${i}" aria-label="Soal ${i+1}">${i+1}${sk!=null?' · '+sk:''}</button>`}).join('');
+}
+$('#qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stopRun();cur=+b.dataset.i;loadQ()});
+function loadQ(){
+  const q=SOAL[cur];$('#qT').textContent=`Soal ${cur+1} · ${q.j}`;$('#qD').textContent=q.d;
+  ed.value=codeOf(q);ed.readOnly=!!rev||!!(S&&S.status==='selesai');lines();renderQs();
+  const ck=$('#qCek');
+  if(rev){const r=rev.soal?.[q.id];ck.classList.remove('hide');ck.innerHTML=(r?.cek||[]).map(c=>`<li class="${c[1]?'y':'n'}">${esc(c[0])}${c[2]?` <span class="mut small">(${c[2]})</span>`:''}</li>`).join('')+`<li class="mut" style="padding-left:0">Skor soal: <b>${esc(r?.skor??0)}</b> / 100</li>`}
+  else ck.classList.add('hide');
+}
+$('#bRun').onclick=()=>live?stopRun():startRun();
+$('#bReset').onclick=async()=>{if(rev||S?.status==='selesai')return;if(!await ask('Kembalikan kode awal?','Kode soal ini akan diganti dengan kerangka awal.','Ganti'))return;ed.value=SOAL[cur].a;ed.dispatchEvent(new Event('input'))};
+$('#bMute').onclick=()=>{muted=!muted;$('#bMute').textContent='Suara: '+(muted?'mati':'hidup');$('#bMute').setAttribute('aria-pressed',muted);paint()};
+
+/* ---------- dialog ---------- */
+function ask(t,p,ok,input){return new Promise(r=>{const d=$('#dlg');$('#dT').textContent=t;$('#dP').textContent=p;$('#dOk').textContent=ok||'OK';
+  const i=$('#dI');i.classList.toggle('hide',!input);i.value='';i.type=input||'text';
+  $('#dNo').classList.toggle('hide',ok===null);if(ok===null)$('#dOk').textContent='Tutup';
+  d.hidden=false;(input?i:$('#dOk')).focus();
+  const end=v=>{d.hidden=true;$('#dOk').onclick=$('#dNo').onclick=null;r(v)};
+  $('#dOk').onclick=()=>end(input?i.value:true);$('#dNo').onclick=()=>end(false)})}
+$('#dlg').addEventListener('keydown',e=>{if(e.key==='Escape')$('#dNo').click();if(e.key==='Enter'&&e.target.id==='dI')$('#dOk').click()});
+
+/* ---------- siswa ---------- */
+function renderSiswa(){
+  const has=!!S;$('#formCard').classList.toggle('hide',has);$('#nowCard').classList.toggle('hide',!has);
+  if(!has)return;
+  $('#nowNama').textContent=S.nama;$('#nowInfo').textContent=`No. Ujian ${S.nis} · Kelas ${S.kelas}`;
+  const sel=S.status==='selesai';
+  $('#nowStat').textContent=sel?(S.sent?'Jawaban sudah dikumpulkan dan terkirim ke guru. Terima kasih!':'Jawaban sudah dikumpulkan dan tersimpan di perangkat ini.'+(db?' Pengiriman ke guru belum berhasil — tekan Kirim ulang.':'')):'Ujian sedang berlangsung. Sisa waktu tampil di menu Ujian.';
+  $('#bLanjut').textContent=sel?'Lihat kode saya':'Lanjut ke ujian';
+  $('#bKirimUlang').classList.toggle('hide',!(sel&&!S.sent&&db));
+}
+$('#fSiswa').addEventListener('submit',e=>{e.preventDefault();
+  const nama=$('#iNama').value.trim(),nis=$('#iNis').value.trim(),kelas=$('#iKelas').value.trim();
+  if(!nama||!nis||!kelas){$('#fErr').textContent='Semua kolom wajib diisi.';return}
+  $('#fErr').textContent='';
+  S={nama,nis,kelas,sid:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),mulai:Date.now(),status:'ujian'};
+  draft={};LS.set('ua.siswa',S);LS.set('ua.draft.'+S.sid,draft);cur=0;location.hash='ujian';route();
+});
+$('#bLanjut').onclick=()=>{location.hash='ujian'};
+$('#bGanti').onclick=async()=>{
+  if(S&&S.status!=='selesai'&&!await ask('Ganti siswa?','Ujian siswa ini belum dikumpulkan. Kode yang belum dikumpulkan akan hilang dari layar ini.','Ganti siswa'))return;
+  stopRun();S=null;draft={};LS.del('ua.siswa');$('#fSiswa').reset();renderSiswa();
+};
+$('#bKirimUlang').onclick=async()=>{const d=LS.get('ua.hasil',{})[S.sid];if(!d)return;$('#bKirimUlang').disabled=true;S.sent=await kirim(d);LS.set('ua.siswa',S);$('#bKirimUlang').disabled=false;renderSiswa()};
+
+/* ---------- ujian ---------- */
+function renderUjian(){
+  const show=!!(S||rev);$('#noStudent').classList.toggle('hide',show);$('#exam').classList.toggle('hide',!show);if(!show)return;
+  $('#who').textContent=rev?`Meninjau: ${rev.nama} (${rev.kelas})`:`${S.nama} · ${S.kelas}`;
+  $('#timer').classList.toggle('hide',!!rev||S.status==='selesai');
+  $('#bKumpul').classList.toggle('hide',!!rev||S.status==='selesai');
+  $('#bBackGuru').classList.toggle('hide',!rev);loadQ();tick();
+}
+function tick(){
+  if(!S||rev||S.status==='selesai')return;
+  const rem=Math.max(0,S.mulai+DURASI*60000-Date.now()),m=Math.floor(rem/60000),s=Math.floor(rem/1000)%60;
+  $('#timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;$('#timer').classList.toggle('low',rem<300000);
+  if(rem<=0)kumpulkan(true);
+}
+setInterval(tick,1000);
+$('#bKumpul').onclick=()=>kumpulkan(false);
+$('#bBackGuru').onclick=()=>{stopRun();rev=null;location.hash='guru'};
+const wait=ms=>new Promise((_,j)=>setTimeout(()=>j(new Error('waktu habis')),ms));
+async function api(body){const r=await Promise.race([fetch(API_URL,{method:'POST',body:JSON.stringify(body)}),wait(25000)]);return r.json()}
+async function apiGet(q){const r=await Promise.race([fetch(API_URL+'?'+new URLSearchParams(q)),wait(25000)]);return r.json()}
+const cut=d=>{const c=JSON.parse(JSON.stringify(d));for(const k in c.soal)c.soal[k].kode=String(c.soal[k].kode||'').slice(0,8000);return c};
+async function kirim(doc){if(!db)return false;try{const r=await api({action:'kirim',data:cut(doc)});return !!(r&&r.ok)}catch(e){console.warn(e);return false}}
+async function kumpulkan(auto){
+  if(!S||S.status==='selesai'||busy)return;
+  if(!auto&&!await ask('Kumpulkan jawaban?','Setelah dikumpulkan, kode tidak bisa diubah lagi. Pastikan semua soal sudah dikerjakan.','Kumpulkan'))return;
+  busy=true;stopRun();$('#bKumpul').disabled=true;
+  const doc={nama:S.nama,nis:S.nis,kelas:S.kelas,sid:S.sid,mulai:S.mulai,kumpul:Date.now(),otomatis:!!auto,soal:{},nilai:0};
+  for(const[i,q]of SOAL.entries()){$('#bKumpul').textContent=`Memeriksa soal ${i+1}/${SOAL.length}…`;doc.soal[q.id]=await nilai(q,draft[q.id]??q.a)}
+  doc.nilai=Math.round(SOAL.reduce((s,q)=>s+doc.soal[q.id].skor,0)/SOAL.length);
+  const all=LS.get('ua.hasil',{});all[doc.sid]=doc;LS.set('ua.hasil',all);
+  $('#bKumpul').textContent='Mengirim ke guru…';
+  S.sent=await kirim(doc);S.status='selesai';LS.set('ua.siswa',S);
+  busy=false;$('#bKumpul').disabled=false;$('#bKumpul').textContent='Kumpulkan jawaban';
+  renderUjian();
+  await ask(auto?'Waktu habis — jawaban terkumpul':'Jawaban terkumpul',S.sent?'Jawabanmu sudah terkirim ke guru. Terima kasih!':(db?'Jawaban tersimpan di perangkat ini, tetapi belum terkirim ke guru. Buka menu Data Siswa lalu tekan Kirim ulang.':'Jawaban tersimpan di perangkat ini (mode lokal). Guru bisa melihatnya dari menu Guru di perangkat ini.'),null);
+  location.hash='siswa';
+}
+
+/* ---------- guru ---------- */
+let unlocked=false,remote=[],gErr='',sel=null,gPin='',refT=0;
+const getPin=()=>LS.get('ua.pin','guru123');
+$('#fPin').addEventListener('submit',async e=>{e.preventDefault();const v=$('#iPin').value,btn=$('#fPin button');
+  if(!db){if(v===getPin()){unlocked=true;$('#iPin').value='';$('#pinErr').textContent='';renderGuru()}else $('#pinErr').textContent='PIN salah.';return}
+  btn.disabled=true;$('#pinErr').textContent='Memeriksa…';
+  try{const r=await apiGet({action:'list',pin:v});if(r.ok){gPin=v;remote=r.data||[];gErr='';unlocked=true;$('#iPin').value='';$('#pinErr').textContent='';renderGuru()}else $('#pinErr').textContent=r.error||'PIN salah.'}
+  catch(x){$('#pinErr').textContent='Server tidak menjawab. Periksa koneksi atau URL server.'}
+  btn.disabled=false});
+$('#bKunci').onclick=()=>{unlocked=false;sel=null;gPin='';remote=[];renderGuru()};
+$('#bPinGanti').onclick=async()=>{const v=await ask('Ganti PIN guru',db?'PIN baru (minimal 4 karakter). Berlaku untuk semua perangkat.':'PIN baru (minimal 4 karakter). PIN disimpan di perangkat ini.','Simpan','password');
+  if(!v)return;if(v.length<4)return ask('PIN terlalu pendek','Gunakan minimal 4 karakter.',null);
+  if(!db){LS.set('ua.pin',v);return ask('PIN diganti','Gunakan PIN baru saat membuka menu Guru di perangkat ini.',null)}
+  try{const r=await api({action:'pin',pin:gPin,baru:v});if(r.ok){gPin=v;ask('PIN diganti','PIN baru berlaku untuk semua perangkat.',null)}else ask('Gagal mengganti PIN',r.error||'',null)}catch(x){ask('Gagal mengganti PIN','Server tidak menjawab.',null)}};
+async function muat(){
+  if(!db||!unlocked)return;$('#bMuat').disabled=true;
+  try{const r=await apiGet({action:'list',pin:gPin});if(r.ok){remote=r.data||[];gErr=''}else gErr=r.error||'Gagal memuat.'}
+  catch(x){gErr='Server tidak menjawab. Yang tampil adalah data terakhir yang dimuat.'}
+  $('#bMuat').disabled=false;renderGuru(true)}
+setInterval(()=>{if(unlocked&&db&&location.hash==='#guru'&&!document.hidden)muat()},30000);
+function rows(){
+  const m={};for(const d of Object.values(LS.get('ua.hasil',{})))m[d.sid]=d;for(const d of remote)if(d&&d.sid)m[d.sid]=d;
+  const q=$('#cari').value.trim().toLowerCase();
+  return Object.values(m).filter(d=>!q||`${d.nama} ${d.kelas} ${d.nis}`.toLowerCase().includes(q)).sort((a,b)=>String(a.kelas).localeCompare(String(b.kelas))||String(a.nama).localeCompare(String(b.nama)));
+}
+const tgl=t=>t?new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+function renderGuru(){
+  $('#lock').classList.toggle('hide',unlocked);$('#dash').classList.toggle('hide',!unlocked);if(!unlocked)return;
+  const note=gErr||(!db?'Mode lokal: hasil hanya dari siswa yang mengerjakan di perangkat ini. Isi API_URL di index.html agar tersambung ke Google Sheets.':'');
+  $('#gNote').textContent=note;$('#gNote').classList.toggle('hide',!note);
+  const R=rows(),avg=R.length?Math.round(R.reduce((s,d)=>s+(+d.nilai||0),0)/R.length):0,lulus=R.filter(d=>+d.nilai>=75).length;
+  $('#stats').innerHTML=`<div><span class="mut small">Siswa mengumpulkan</span><b>${R.length}</b></div><div><span class="mut small">Rata-rata nilai</span><b>${avg}</b></div><div><span class="mut small">Nilai ≥ 75</span><b>${lulus}</b></div>`;
+  $('#tbl').innerHTML=`<thead><tr><th>Nama</th><th>No. Ujian</th><th>Kelas</th>${SOAL.map((q,i)=>`<th class="n" title="${esc(q.j)}">S${i+1}</th>`).join('')}<th class="n">Nilai</th><th>Dikumpulkan</th></tr></thead><tbody>`+
+   (R.length?R.map(d=>`<tr data-s="${esc(d.sid)}" class="${d.sid===sel?'sel':''}" tabindex="0"><td><b>${esc(d.nama)}</b></td><td>${esc(d.nis)}</td><td>${esc(d.kelas)}</td>${SOAL.map(q=>`<td class="n">${esc(d.soal?.[q.id]?.skor??'—')}</td>`).join('')}<td class="n"><b>${esc(d.nilai)}</b></td><td>${esc(tgl(d.kumpul))}${d.otomatis?' <span class="mut small">(waktu habis)</span>':''}</td></tr>`).join('')
+   :`<tr><td colspan="${SOAL.length+5}" class="mut" style="padding:28px 8px;white-space:normal">Belum ada siswa yang mengumpulkan. Hasil muncul di sini begitu siswa menekan Kumpulkan.</td></tr>`)+'</tbody>';
+  renderDetail(R.find(d=>d.sid===sel));
+}
+$('#cari').addEventListener('input',()=>renderGuru());$('#bMuat').onclick=muat;
+$('#tbl').addEventListener('click',e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;sel=tr.dataset.s===sel?null:tr.dataset.s;renderGuru();if(sel)$('#detail').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#tbl').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.closest('tr[data-s]')?.click()});
+function renderDetail(d){
+  const el=$('#detail');if(!d){el.classList.add('hide');return}el.classList.remove('hide');
+  el.innerHTML=`<div class="bar"><div style="margin-right:auto"><h2 style="font-size:26px">${esc(d.nama)}</h2><span class="mut">No. Ujian ${esc(d.nis)} · ${esc(d.kelas)} · mulai ${esc(tgl(d.mulai))} · kumpul ${esc(tgl(d.kumpul))}</span></div><span class="big">${esc(d.nilai)}</span></div>
+  <div class="act" style="justify-content:flex-start;margin-top:0"><button id="bHapus">Hapus hasil</button></div>`+
+  SOAL.map((q,i)=>{const r=d.soal?.[q.id]||{};return`<div class="soalbox"><h3><span>Soal ${i+1} · ${esc(q.j)}</span><span>${esc(r.skor??0)} / 100</span></h3>
+   <ul class="cek">${(r.cek||[]).map(c=>`<li class="${c[1]?'y':'n'}">${esc(c[0])}${c[2]?` <span class="mut small">(${esc(c[2])})</span>`:''}</li>`).join('')}</ul>
+   <pre class="code"></pre><button data-run="${i}">▶ Jalankan di simulator</button></div>`}).join('');
+  el.querySelectorAll('pre.code').forEach((p,i)=>p.textContent=d.soal?.[SOAL[i].id]?.kode??'');
+  el.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{rev=d;cur=+b.dataset.run;location.hash='ujian'});
+  $('#bHapus').onclick=async()=>{if(!await ask('Hapus hasil?',`Hasil ujian ${d.nama} akan dihapus permanen.`,'Hapus'))return;
+    const all=LS.get('ua.hasil',{});delete all[d.sid];LS.set('ua.hasil',all);remote=remote.filter(x=>x.sid!==d.sid);
+    if(db)try{const r=await api({action:'hapus',pin:gPin,sid:d.sid});if(!r.ok)ask('Gagal menghapus di server',r.error||'',null)}catch(e){ask('Gagal menghapus di server','Server tidak menjawab.',null)}
+    sel=null;renderGuru()};
+}
+$('#bCsv').onclick=async()=>{const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const csv=[['Nama','No. Ujian','Kelas',...SOAL.map((s,i)=>'S'+(i+1)),'Nilai','Dikumpulkan'].join(','),...rows().map(d=>[d.nama,d.nis,d.kelas,...SOAL.map(s=>d.soal?.[s.id]?.skor??''),d.nilai,tgl(d.kumpul)].map(q).join(','))].join('\n');
+  try{await navigator.clipboard.writeText(csv);$('#bCsv').textContent='Tersalin ✓';setTimeout(()=>$('#bCsv').textContent='Salin CSV',1800)}catch{ask('Tidak bisa menyalin','Peramban menolak akses clipboard.',null)}};
+
+/* ---------- routing & db ---------- */
+function route(){
+  const v=['siswa','ujian','guru'].includes(location.hash.slice(1))?location.hash.slice(1):'siswa';
+  if(v!=='ujian'){stopRun();if(rev&&v!=='guru')rev=null}
+  document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  for(const k of['siswa','ujian','guru'])$('#v-'+k).classList.toggle('hide',k!==v);
+  if(v==='siswa')renderSiswa();else if(v==='ujian')renderUjian();else renderGuru();
+}
+addEventListener('hashchange',route);route();
+const setMode=t=>$('#mode').textContent=t;
+setMode('Mode lokal');
+$('#warnDb').classList.toggle('hide',!!db);
+if(db){setMode('Menghubungkan…');apiGet({action:'cek'}).then(r=>setMode(r&&r.ok?'Server aktif':'Server bermasalah')).catch(()=>setMode('Server tidak menjawab'))}
+}
+</script>
+</body>
+</html>
