@@ -286,10 +286,13 @@ self.onmessage=async e=>{__fast=e.data.fast;__lim=e.data.lim;__t0=performance.no
 <script>
 {
 /* =====================================================================
-   PENGATURAN: tempel URL Web App Google Apps Script (berakhiran /exec)
-   di antara tanda kutip. Kosongkan untuk mode lokal (tanpa server).
+   PENGATURAN SERVER (Supabase). Kunci di bawah adalah kunci publik:
+   aman ditaruh di sini, karena hasil ujian hanya bisa dibaca dengan PIN guru.
+   Kosongkan SB_URL untuk mode lokal (tanpa server).
    ===================================================================== */
-const API_URL='';
+const SB_URL='https://hilxohqncdjksckvkkrx.supabase.co';
+const SB_KEY='sb_publishable_jSRI-yZ0bEGZZYfgAOzjJA_4hXdwdma';
+const API_URL=SB_URL;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
@@ -555,10 +558,10 @@ setInterval(tick,1000);
 $('#bKumpul').onclick=()=>kumpulkan(false);
 $('#bBackGuru').onclick=()=>{stopRun();rev=null;location.hash='guru'};
 const wait=ms=>new Promise((_,j)=>setTimeout(()=>j(new Error('waktu habis')),ms));
-async function api(body){const r=await Promise.race([fetch(API_URL,{method:'POST',body:JSON.stringify(body)}),wait(25000)]);return r.json()}
-async function apiGet(q){const r=await Promise.race([fetch(API_URL+'?'+new URLSearchParams(q)),wait(25000)]);return r.json()}
+async function rpc(fn,args){let r;try{r=await Promise.race([fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})}),wait(25000)])}catch(e){const x=new Error('Server tidak menjawab. Periksa koneksi internet.');x.net=true;throw x}
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||('Kesalahan server ('+r.status+')'));return j}
 const cut=d=>{const c=JSON.parse(JSON.stringify(d));for(const k in c.soal)c.soal[k].kode=String(c.soal[k].kode||'').slice(0,8000);return c};
-async function kirim(doc){if(!db)return false;try{const r=await api({action:'kirim',data:cut(doc)});return !!(r&&r.ok)}catch(e){console.warn(e);return false}}
+async function kirim(doc){if(!db)return false;try{return (await rpc('kirim_hasil',{d:cut(doc)}))===true}catch(e){console.warn(e);return false}}
 async function kumpulkan(auto){
   if(!S||S.status==='selesai'||busy)return;
   if(!auto&&!await ask('Kumpulkan jawaban?','Setelah dikumpulkan, kode tidak bisa diubah lagi. Pastikan semua soal sudah dikerjakan.','Kumpulkan'))return;
@@ -581,18 +584,18 @@ const getPin=()=>LS.get('ua.pin','guru123');
 $('#fPin').addEventListener('submit',async e=>{e.preventDefault();const v=$('#iPin').value,btn=$('#fPin button');
   if(!db){if(v===getPin()){unlocked=true;$('#iPin').value='';$('#pinErr').textContent='';renderGuru()}else $('#pinErr').textContent='PIN salah.';return}
   btn.disabled=true;$('#pinErr').textContent='Memeriksa…';
-  try{const r=await apiGet({action:'list',pin:v});if(r.ok){gPin=v;remote=r.data||[];gErr='';unlocked=true;$('#iPin').value='';$('#pinErr').textContent='';renderGuru()}else $('#pinErr').textContent=r.error||'PIN salah.'}
-  catch(x){$('#pinErr').textContent='Server tidak menjawab. Periksa koneksi atau URL server.'}
+  try{const d=await rpc('daftar_hasil',{p_pin:v});gPin=v;remote=d||[];gErr='';unlocked=true;$('#iPin').value='';$('#pinErr').textContent='';renderGuru()}
+  catch(x){$('#pinErr').textContent=x.message}
   btn.disabled=false});
 $('#bKunci').onclick=()=>{unlocked=false;sel=null;gPin='';remote=[];renderGuru()};
 $('#bPinGanti').onclick=async()=>{const v=await ask('Ganti PIN guru',db?'PIN baru (minimal 4 karakter). Berlaku untuk semua perangkat.':'PIN baru (minimal 4 karakter). PIN disimpan di perangkat ini.','Simpan','password');
   if(!v)return;if(v.length<4)return ask('PIN terlalu pendek','Gunakan minimal 4 karakter.',null);
   if(!db){LS.set('ua.pin',v);return ask('PIN diganti','Gunakan PIN baru saat membuka menu Guru di perangkat ini.',null)}
-  try{const r=await api({action:'pin',pin:gPin,baru:v});if(r.ok){gPin=v;ask('PIN diganti','PIN baru berlaku untuk semua perangkat.',null)}else ask('Gagal mengganti PIN',r.error||'',null)}catch(x){ask('Gagal mengganti PIN','Server tidak menjawab.',null)}};
+  try{await rpc('ganti_pin',{p_pin:gPin,p_baru:v});gPin=v;ask('PIN diganti','PIN baru berlaku untuk semua perangkat.',null)}catch(x){ask('Gagal mengganti PIN',x.message,null)}};
 async function muat(){
   if(!db||!unlocked)return;$('#bMuat').disabled=true;
-  try{const r=await apiGet({action:'list',pin:gPin});if(r.ok){remote=r.data||[];gErr=''}else gErr=r.error||'Gagal memuat.'}
-  catch(x){gErr='Server tidak menjawab. Yang tampil adalah data terakhir yang dimuat.'}
+  try{remote=(await rpc('daftar_hasil',{p_pin:gPin}))||[];gErr=''}
+  catch(x){gErr=(x.net?'Server tidak menjawab. ':'')+x.message+' Yang tampil adalah data terakhir yang dimuat.'}
   $('#bMuat').disabled=false;renderGuru(true)}
 setInterval(()=>{if(unlocked&&db&&location.hash==='#guru'&&!document.hidden)muat()},30000);
 function rows(){
@@ -603,7 +606,7 @@ function rows(){
 const tgl=t=>t?new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
 function renderGuru(){
   $('#lock').classList.toggle('hide',unlocked);$('#dash').classList.toggle('hide',!unlocked);if(!unlocked)return;
-  const note=gErr||(!db?'Mode lokal: hasil hanya dari siswa yang mengerjakan di perangkat ini. Isi API_URL di index.html agar tersambung ke Google Sheets.':'');
+  const note=gErr||(!db?'Mode lokal: hasil hanya dari siswa yang mengerjakan di perangkat ini. Isi SB_URL di index.html agar tersambung ke server.':'');
   $('#gNote').textContent=note;$('#gNote').classList.toggle('hide',!note);
   const R=rows(),avg=R.length?Math.round(R.reduce((s,d)=>s+(+d.nilai||0),0)/R.length):0,lulus=R.filter(d=>+d.nilai>=75).length;
   $('#stats').innerHTML=`<div><span class="mut small">Siswa mengumpulkan</span><b>${R.length}</b></div><div><span class="mut small">Rata-rata nilai</span><b>${avg}</b></div><div><span class="mut small">Nilai ≥ 75</span><b>${lulus}</b></div>`;
@@ -626,7 +629,7 @@ function renderDetail(d){
   el.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{rev=d;cur=+b.dataset.run;location.hash='ujian'});
   $('#bHapus').onclick=async()=>{if(!await ask('Hapus hasil?',`Hasil ujian ${d.nama} akan dihapus permanen.`,'Hapus'))return;
     const all=LS.get('ua.hasil',{});delete all[d.sid];LS.set('ua.hasil',all);remote=remote.filter(x=>x.sid!==d.sid);
-    if(db)try{const r=await api({action:'hapus',pin:gPin,sid:d.sid});if(!r.ok)ask('Gagal menghapus di server',r.error||'',null)}catch(e){ask('Gagal menghapus di server','Server tidak menjawab.',null)}
+    if(db)try{await rpc('hapus_hasil',{p_pin:gPin,p_sid:d.sid})}catch(e){ask('Gagal menghapus di server',e.message,null)}
     sel=null;renderGuru()};
 }
 $('#bCsv').onclick=async()=>{const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
@@ -645,7 +648,7 @@ addEventListener('hashchange',route);route();
 const setMode=t=>$('#mode').textContent=t;
 setMode('Mode lokal');
 $('#warnDb').classList.toggle('hide',!!db);
-if(db){setMode('Menghubungkan…');apiGet({action:'cek'}).then(r=>setMode(r&&r.ok?'Server aktif':'Server bermasalah')).catch(()=>setMode('Server tidak menjawab'))}
+if(db){setMode('Menghubungkan…');rpc('cek').then(r=>setMode(r===true?'Server aktif':'Server bermasalah')).catch(()=>setMode('Server tidak menjawab'))}
 }
 </script>
 </body>
